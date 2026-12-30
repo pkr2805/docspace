@@ -1,9 +1,33 @@
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any, Literal
+from datetime import datetime, timezone
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    field_validator,
+    model_validator,
+)
+
+
+def _ensure_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+UtcDateTime = Annotated[
+    datetime,
+    AfterValidator(_ensure_utc),
+    PlainSerializer(
+        lambda dt: _ensure_utc(dt).isoformat().replace("+00:00", "Z"),
+        return_type=str,
+    ),
+]
 
 ShareRole = Literal["viewer", "editor"]
 AccessRole = Literal["owner", "editor", "viewer"]
@@ -60,7 +84,7 @@ class RegisterRequest(BaseModel):
 class ShareOut(BaseModel):
     user: UserOut
     role: ShareRole
-    created_at: datetime
+    created_at: UtcDateTime
 
 
 class ShareCreateRequest(BaseModel):
@@ -126,8 +150,8 @@ class DocumentSummaryOut(BaseModel):
     owner: UserOut
     collaborators: list[ShareOut]
     attachment_count: int = 0
-    updated_at: datetime
-    created_at: datetime
+    updated_at: UtcDateTime
+    created_at: UtcDateTime
 
 
 class DocumentListOut(BaseModel):
@@ -148,8 +172,8 @@ class DocumentDetailOut(BaseModel):
     collaborators: list[ShareOut]
     attachment_count: int = 0
     version_count: int = 0
-    updated_at: datetime
-    created_at: datetime
+    updated_at: UtcDateTime
+    created_at: UtcDateTime
 
 
 class SharesListOut(BaseModel):
@@ -164,7 +188,7 @@ class DocumentVersionOut(BaseModel):
     snippet: str
     word_count: int
     author: UserOut | None
-    created_at: datetime
+    created_at: UtcDateTime
 
 
 class DocumentAttachmentOut(BaseModel):
@@ -173,12 +197,12 @@ class DocumentAttachmentOut(BaseModel):
     content_type: str
     size_bytes: int
     uploaded_by_user: UserOut | None
-    created_at: datetime
+    created_at: UtcDateTime
 
 
 class DocumentSyncOut(BaseModel):
     changed: bool
     revision: int
     access_role: AccessRole
-    updated_at: datetime
+    updated_at: UtcDateTime
     document: DocumentDetailOut | None = None

@@ -81,6 +81,8 @@ export function DashboardPage() {
   const [tab, setTab] = useState<FilterTab>("all");
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newDocTitle, setNewDocTitle] = useState("");
   const [importOpen, setImportOpen] = useState(false);
 
   const [renameTarget, setRenameTarget] = useState<DocumentSummary | null>(null);
@@ -149,10 +151,18 @@ export function DashboardPage() {
     `${tab}-${filteredDocs.length}-${user?.id ?? ""}`
   );
 
-  const handleCreate = async () => {
+  const handleOpenCreateDialog = () => {
+    setNewDocTitle("");
+    setCreateOpen(true);
+  };
+
+  const handleCreate = async (explicitTitle?: string) => {
+    const finalTitle = (explicitTitle ?? newDocTitle).trim() || "Untitled Document";
     setCreating(true);
     try {
-      const doc = await api.createDocument("Untitled Document");
+      const doc = await api.createDocument(finalTitle);
+      setCreateOpen(false);
+      setNewDocTitle("");
       navigate(`/docs/${doc.id}`);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Could not create document.");
@@ -243,12 +253,8 @@ export function DashboardPage() {
               <Upload className="h-4 w-4" />
               Import
             </Button>
-            <Button onClick={() => void handleCreate()} disabled={creating} className="flex-1 sm:flex-none">
-              {creating ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Plus className="h-4 w-4" />
-              )}
+            <Button onClick={handleOpenCreateDialog} disabled={creating} className="flex-1 sm:flex-none">
+              <Plus className="h-4 w-4" />
               New document
             </Button>
           </div>
@@ -316,7 +322,7 @@ export function DashboardPage() {
                     <Upload className="h-3.5 w-3.5" />
                     Import file
                   </Button>
-                  <Button size="sm" onClick={() => void handleCreate()}>
+                  <Button size="sm" onClick={handleOpenCreateDialog}>
                     <Plus className="h-3.5 w-3.5" />
                     New document
                   </Button>
@@ -440,6 +446,54 @@ export function DashboardPage() {
           )}
         </div>
       </main>
+
+      {/* New Document Naming Dialog */}
+      <Dialog
+        open={createOpen}
+        onOpenChange={(open) => {
+          setCreateOpen(open);
+          if (!open) setNewDocTitle("");
+        }}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>New document</DialogTitle>
+            <DialogDescription>
+              Name your document now, or leave blank to start as Untitled Document. You can rename
+              it anytime inside the editor.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleCreate();
+            }}
+            className="space-y-4"
+          >
+            <Input
+              autoFocus
+              maxLength={120}
+              value={newDocTitle}
+              onChange={(e) => setNewDocTitle(e.target.value)}
+              placeholder="e.g. Q2 Launch Plan"
+            />
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCreateOpen(false)}
+                disabled={creating}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={creating}>
+                {creating && <Loader2 className="h-4 w-4 animate-spin" />}
+                Create document
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Import File Modal */}
       <ImportModal

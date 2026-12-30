@@ -13,6 +13,7 @@ import {
   Loader2,
   Lock,
   Paperclip,
+  Pencil,
   Radio,
   RefreshCw,
   Share2,
@@ -378,25 +379,39 @@ export function EditorPage() {
                   <Skeleton className="h-6 w-48" />
                 ) : doc ? (
                   <>
-                    <input
-                      type="text"
-                      value={title}
-                      disabled={isViewer}
-                      maxLength={120}
-                      aria-label="Document title"
-                      onChange={(e) => handleTitleChange(e.target.value)}
-                      onBlur={() => {
-                        if (isDirtyRef.current && title.trim()) {
-                          void performSave(title);
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.currentTarget.blur();
-                        }
-                      }}
-                      className="w-full max-w-md truncate rounded px-1.5 py-0.5 text-sm sm:text-base font-semibold text-foreground bg-transparent border border-transparent hover:border-border focus:border-sage focus:bg-background focus:outline-none disabled:opacity-90 disabled:hover:border-transparent"
-                    />
+                    <div className="group/title relative flex items-center max-w-md">
+                      <input
+                        type="text"
+                        value={title}
+                        disabled={isViewer}
+                        maxLength={120}
+                        placeholder="Untitled Document"
+                        aria-label="Document title"
+                        title={isViewer ? undefined : "Click to rename"}
+                        onChange={(e) => handleTitleChange(e.target.value)}
+                        onFocus={(e) => {
+                          if (e.currentTarget.value === "Untitled Document") {
+                            e.currentTarget.select();
+                          }
+                        }}
+                        onBlur={() => {
+                          if (isDirtyRef.current && title.trim()) {
+                            void performSave(title);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            e.currentTarget.blur();
+                            editor?.commands.focus("start");
+                          }
+                        }}
+                        className="w-full truncate rounded px-1.5 pr-6 py-0.5 text-sm sm:text-base font-semibold text-foreground bg-transparent border border-transparent hover:border-border hover:bg-background/60 focus:border-sage focus:bg-background focus:outline-none disabled:opacity-90 disabled:hover:border-transparent disabled:hover:bg-transparent"
+                      />
+                      {!isViewer && (
+                        <Pencil className="pointer-events-none absolute right-2 h-3 w-3 text-muted-foreground/60 opacity-0 transition-opacity group-hover/title:opacity-100 group-focus-within/title:opacity-0" />
+                      )}
+                    </div>
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 px-1.5 text-[11px] text-muted-foreground">
                       {doc.access_role === "owner" ? (
                         <span className="font-medium text-foreground/80">Owned</span>
