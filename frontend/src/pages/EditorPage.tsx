@@ -491,7 +491,7 @@ export function EditorPage() {
                   </Button>
                 </>
               )}
-              <AccountSwitcher onAccountSwitched={() => void loadDocument()} />
+              <AccountSwitcher />
             </div>
           </div>
         </header>
@@ -513,8 +513,8 @@ export function EditorPage() {
                   {loadError.status === 404 ? "Document not found" : "Access restricted"}
                 </h2>
                 <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                  {loadError.message} If this document belongs to another account, use the account
-                  switcher in the top right.
+                  {loadError.message} Sign out and switch to an authorized account if you think you
+                  should have access.
                 </p>
               </div>
               <Button variant="outline" onClick={() => navigate("/")}>
