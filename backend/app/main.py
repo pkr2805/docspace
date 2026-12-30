@@ -24,6 +24,9 @@ def create_app() -> FastAPI:
         title="Ajaia Docs API",
         version="1.0.0",
         description="Lightweight collaborative document editor API (FastAPI + SQLAlchemy).",
+        docs_url="/api/docs",
+        redoc_url="/api/redoc",
+        openapi_url="/api/openapi.json",
         lifespan=lifespan,
     )
 
