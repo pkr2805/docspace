@@ -1,0 +1,10 @@
+# Production dependencies for Vercel Python Serverless Function (api/index.py).
+# Local development & tests use backend/requirements.txt.
+fastapi>=0.115.0,<1.0.0
+pydantic>=2.9.0,<3.0.0
+sqlalchemy>=2.0.35,<3.0.0
+psycopg[binary]>=3.2.3,<4.0.0
+python-docx>=1.1.2,<2.0.0
+markdown-it-py>=3.0.0,<4.0.0
+python-multipart>=0.0.12,<1.0.0
+python-dotenv>=1.0.1,<2.0.0

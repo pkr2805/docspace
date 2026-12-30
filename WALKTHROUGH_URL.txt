@@ -1,0 +1,9 @@
+# Paste your unlisted Loom or YouTube 3-5 minute walkthrough URL below:
+https://www.loom.com/share/REPLACE_WITH_YOUR_VIDEO_ID
+
+# Quick recording checklist (3-5 min):
+# 0:00 - 0:45  Intro, Natural Green UI, Dashboard (Owned vs Shared separation)
+# 0:45 - 1:45  Create, rename, rich-text format, autosave, hard refresh persistence
+# 1:45 - 2:30  Import .md / .docx + invalid file error handling
+# 2:30 - 3:30  Sharing demo (viewer read-only lock -> editor edit -> revoke)
+# 3:30 - 4:30  Architecture tradeoffs (React + shadcn/ui + FastAPI, ProseMirror JSON, optimistic locking, GSAP reduced motion) & AI workflow

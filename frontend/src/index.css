@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Natural Green Theme: off-white canvas, deep green text, sage accent */
+    --background: 80 15% 96%;          /* #F6F7F4 */
+    --foreground: 149 32% 13%;         /* #162B20 */
+
+    --card: 0 0% 100%;                 /* #FFFFFF */
+    --card-foreground: 149 32% 13%;    /* #162B20 */
+
+    --popover: 0 0% 100%;              /* #FFFFFF */
+    --popover-foreground: 149 32% 13%; /* #162B20 */
+
+    --primary: 150 37% 17%;            /* #1B3B2B deep green */
+    --primary-foreground: 80 15% 96%;  /* #F6F7F4 off-white */
+
+    --secondary: 96 14% 94%;           /* #EEF1EC soft mist */
+    --secondary-foreground: 149 26% 18%;
+
+    --muted: 96 14% 94%;               /* #EEF1EC */
+    --muted-foreground: 146 12% 35%;   /* #4E6357 */
+
+    --accent: 137 18% 43%;             /* #5B8266 sage */
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 4 52% 36%;          /* #8B322C muted clay */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 100 13% 87%;             /* #DCE2D9 hairline */
+    --input: 100 13% 85%;
+    --ring: 137 18% 43%;               /* #5B8266 sage focus ring */
+
+    --radius: 0.65rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+/* Crisp Tiptap ProseMirror Paper Typography */
+.ajaia-editor .ProseMirror {
+  outline: none;
+  min-height: 460px;
+  color: #162B20;
+  font-size: 1rem;
+  line-height: 1.72;
+}
+
+.ajaia-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #7E9285;
+  pointer-events: none;
+  height: 0;
+}
+
+.ajaia-editor .ProseMirror h1 {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 2.05rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: #12241A;
+  letter-spacing: -0.02em;
+  margin-top: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.ajaia-editor .ProseMirror h2 {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 1.48rem;
+  line-height: 1.28;
+  font-weight: 600;
+  color: #162B20;
+  letter-spacing: -0.015em;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.ajaia-editor .ProseMirror h3 {
+  font-size: 1.125rem;
+  line-height: 1.38;
+  font-weight: 600;
+  color: #1B3B2B;
+  margin-top: 1.25rem;
+  margin-bottom: 0.4rem;
+}
+
+.ajaia-editor .ProseMirror p {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.ajaia-editor .ProseMirror ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.65rem 0;
+}
+
+.ajaia-editor .ProseMirror ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.65rem 0;
+}
+
+.ajaia-editor .ProseMirror li {
+  margin: 0.25rem 0;
+}
+
+.ajaia-editor .ProseMirror li p {
+  margin: 0.15rem 0;
+}
+
+.ajaia-editor .ProseMirror blockquote {
+  border-left: 3px solid #5B8266;
+  padding-left: 1rem;
+  margin: 1rem 0;
+  color: #4E6357;
+  font-style: italic;
+}
+
+.ajaia-editor .ProseMirror code {
+  background-color: #EEF1EC;
+  color: #1B3B2B;
+  padding: 0.12rem 0.35rem;
+  border-radius: 0.3rem;
+  font-size: 0.88em;
+}
+
+.ajaia-editor .ProseMirror hr {
+  border: none;
+  border-top: 1px solid #DCE2D9;
+  margin: 1.5rem 0;
+}

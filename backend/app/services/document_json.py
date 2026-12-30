@@ -1,0 +1,144 @@
+from __future__ import annotations
+
+from typing import Any
+
+from app.errors import AppError
+
+ALLOWED_NODE_TYPES = {
+    "doc",
+    "paragraph",
+    "heading",
+    "text",
+    "bulletList",
+    "orderedList",
+    "listItem",
+    "hardBreak",
+    "horizontalRule",
+    "blockquote",
+}
+
+ALLOWED_MARK_TYPES = {
+    "bold",
+    "italic",
+    "underline",
+    "strike",
+    "code",
+}
+
+
+def empty_document_json() -> dict[str, Any]:
+    return {"type": "doc", "content": [{"type": "paragraph"}]}
+
+
+def _sanitize_marks(raw_marks: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw_marks, list):
+        return []
+    cleaned: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for mark in raw_marks:
+        if not isinstance(mark, dict):
+            continue
+        mtype = mark.get("type")
+        if mtype in ALLOWED_MARK_TYPES and mtype not in seen:
+            cleaned.append({"type": mtype})
+            seen.add(mtype)
+    return cleaned
+
+
+def _sanitize_node(node: Any, depth: int = 0) -> dict[str, Any] | None:
+    if depth > 24 or not isinstance(node, dict):
+        return None
+    ntype = node.get("type")
+    if ntype not in ALLOWED_NODE_TYPES:
+        return None
+
+    if ntype == "text":
+        text = node.get("text")
+        if not isinstance(text, str):
+            return None
+        result: dict[str, Any] = {"type": "text", "text": text}
+        marks = _sanitize_marks(node.get("marks"))
+        if marks:
+            result["marks"] = marks
+        return result
+
+    if ntype in ("hardBreak", "horizontalRule"):
+        return {"type": ntype}
+
+    result = {"type": ntype}
+    if ntype == "heading":
+        attrs = node.get("attrs") if isinstance(node.get("attrs"), dict) else {}
+        level = attrs.get("level", 1)
+        if not isinstance(level, int) or level < 1 or level > 3:
+            level = 1
+        result["attrs"] = {"level": level}
+    elif ntype == "orderedList":
+        attrs = node.get("attrs") if isinstance(node.get("attrs"), dict) else {}
+        start = attrs.get("start", 1)
+        if isinstance(start, int) and start >= 1:
+            result["attrs"] = {"start": start}
+
+    raw_content = node.get("content")
+    if isinstance(raw_content, list):
+        children = [
+            child
+            for item in raw_content
+            if (child := _sanitize_node(item, depth + 1)) is not None
+        ]
+        if children:
+            result["content"] = children
+    return result
+
+
+def validate_and_sanitize_doc(content_json: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(content_json, dict) or content_json.get("type") != "doc":
+        raise AppError(
+            status_code=400,
+            code="INVALID_DOCUMENT_JSON",
+            message="Document content must be a valid ProseMirror doc object.",
+        )
+    sanitized = _sanitize_node(content_json, depth=0)
+    if sanitized is None or sanitized.get("type") != "doc":
+        raise AppError(
+            status_code=400,
+            code="INVALID_DOCUMENT_JSON",
+            message="Document content could not be validated.",
+        )
+    if not sanitized.get("content"):
+        sanitized["content"] = [{"type": "paragraph"}]
+    return sanitized
+
+
+def extract_plain_text(node: dict[str, Any]) -> str:
+    chunks: list[str] = []
+
+    def walk(cur: dict[str, Any]) -> None:
+        ntype = cur.get("type")
+        if ntype == "text":
+            chunks.append(cur.get("text", ""))
+            return
+        if ntype == "hardBreak":
+            chunks.append(" ")
+            return
+        for child in cur.get("content", []) or []:
+            if isinstance(child, dict):
+                walk(child)
+        if ntype in ("paragraph", "heading", "listItem", "blockquote"):
+            chunks.append("\n")
+
+    walk(node)
+    lines = [" ".join(line.split()) for line in "".join(chunks).splitlines()]
+    return "\n".join(line for line in lines if line).strip()
+
+
+def compute_word_count(plain_text: str) -> int:
+    if not plain_text:
+        return 0
+    return len(plain_text.split())
+
+
+def compute_snippet(plain_text: str, max_len: int = 120) -> str:
+    collapsed = " ".join(plain_text.split())
+    if len(collapsed) <= max_len:
+        return collapsed
+    return collapsed[: max_len - 1].rstrip() + "…"
