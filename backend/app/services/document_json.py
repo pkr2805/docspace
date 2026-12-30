@@ -80,16 +80,25 @@ def _sanitize_node(node: Any, depth: int = 0) -> dict[str, Any] | None:
     raw_attrs = node.get("attrs") if isinstance(node.get("attrs"), dict) else {}
 
     if ntype == "heading":
+        attrs: dict[str, Any] = {}
         level = raw_attrs.get("level", 1)
         if not isinstance(level, int) or level < 1 or level > 3:
             level = 1
-        result["attrs"] = {"level": level}
+        attrs["level"] = level
+        indent = raw_attrs.get("indent", 0)
+        if isinstance(indent, int) and 0 < indent <= 6:
+            attrs["indent"] = indent
+        result["attrs"] = attrs
+    elif ntype == "paragraph":
+        indent = raw_attrs.get("indent", 0)
+        if isinstance(indent, int) and 0 < indent <= 6:
+            result["attrs"] = {"indent": indent}
     elif ntype == "bulletList":
         list_style = raw_attrs.get("listStyle")
         if isinstance(list_style, str) and list_style in ALLOWED_BULLET_STYLES:
             result["attrs"] = {"listStyle": list_style}
     elif ntype == "orderedList":
-        attrs: dict[str, Any] = {}
+        attrs = {}
         start = raw_attrs.get("start", 1)
         if isinstance(start, int) and start >= 1:
             attrs["start"] = start

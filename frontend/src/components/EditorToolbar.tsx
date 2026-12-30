@@ -1,7 +1,6 @@
 import type { Editor } from "@tiptap/react";
 import {
   Bold,
-  Check,
   ChevronDown,
   IndentDecrease,
   IndentIncrease,
@@ -17,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -36,6 +34,7 @@ import {
 } from "@/components/ui/tooltip";
 import {
   BULLET_STYLE_OPTIONS,
+  MAX_INDENT_LEVEL,
   ORDERED_STYLE_OPTIONS,
   type BulletListStyle,
   type OrderedListStyle,
@@ -87,6 +86,50 @@ function ToolButton({
   );
 }
 
+function ListStylePreviewBox({
+  markers,
+  label,
+  active,
+  onSelect,
+}: {
+  markers: [string, string, string];
+  label: string;
+  active: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={cn(
+        "flex flex-col items-center gap-1.5 rounded-lg border p-2 text-left transition-colors cursor-pointer",
+        active
+          ? "border-sage bg-sage-soft/75 ring-1 ring-sage"
+          : "border-border bg-background/60 hover:border-sage/60 hover:bg-secondary/60"
+      )}
+    >
+      <div className="w-full space-y-1 px-1 py-0.5">
+        {markers.map((marker, idx) => (
+          <div key={idx} className="flex items-center gap-1.5">
+            <span className="w-4 text-right font-mono text-[10px] leading-none text-foreground/80 shrink-0">
+              {marker}
+            </span>
+            <span
+              className={cn(
+                "h-[2px] rounded-full bg-foreground/25",
+                idx === 0 ? "w-10" : idx === 1 ? "w-8" : "w-9"
+              )}
+            />
+          </div>
+        ))}
+      </div>
+      <span className="text-[11px] font-medium text-foreground/85 whitespace-nowrap leading-none">
+        {label}
+      </span>
+    </button>
+  );
+}
+
 export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) {
   if (!editor) return null;
 
@@ -110,12 +153,61 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
   const isBulletActive = editor.isActive("bulletList");
   const isOrderedActive = editor.isActive("orderedList");
   const isTaskActive = editor.isActive("taskList");
-  const activeBulletStyle = (editor.getAttributes("bulletList").listStyle as BulletListStyle | null) ?? "disc";
-  const activeOrderedStyle = (editor.getAttributes("orderedList").listStyle as OrderedListStyle | null) ?? "decimal";
+  const inAnyList = isBulletActive || isOrderedActive || isTaskActive;
+  const activeBulletStyle =
+    (editor.getAttributes("bulletList").listStyle as BulletListStyle | null) ?? "disc";
+  const activeOrderedStyle =
+    (editor.getAttributes("orderedList").listStyle as OrderedListStyle | null) ?? "decimal";
 
   const activeItemType = isTaskActive ? "taskItem" : "listItem";
-  const canIndent = !disabled && editor.can().sinkListItem(activeItemType);
-  const canOutdent = !disabled && editor.can().liftListItem(activeItemType);
+
+  const currentBlockIndent = Number(
+    (editor.isActive("heading")
+      ? editor.getAttributes("heading").indent
+      : editor.getAttributes("paragraph").indent) ?? 0
+  );
+
+  const canIndent =
+    !disabled && (inAnyList ? editor.can().sinkListItem(activeItemType) : currentBlockIndent < MAX_INDENT_LEVEL);
+  const canOutdent =
+    !disabled && (inAnyList ? editor.can().liftListItem(activeItemType) : currentBlockIndent > 0);
+
+  const adjustParagraphIndent = (delta: 1 | -1) => {
+    const { state, dispatch } = editor.view;
+    const { from, to } = state.selection;
+    const tr = state.tr;
+    let changed = false;
+    state.doc.nodesBetween(from, to, (node, pos) => {
+      if (node.type.name === "paragraph" || node.type.name === "heading") {
+        const cur = Number(node.attrs.indent ?? 0);
+        const next = Math.max(0, Math.min(MAX_INDENT_LEVEL, cur + delta));
+        if (next !== cur) {
+          tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: next });
+          changed = true;
+        }
+      }
+    });
+    if (changed) {
+      dispatch(tr);
+      editor.view.focus();
+    }
+  };
+
+  const handleIndent = () => {
+    if (inAnyList) {
+      editor.chain().focus().sinkListItem(activeItemType).run();
+    } else {
+      adjustParagraphIndent(1);
+    }
+  };
+
+  const handleOutdent = () => {
+    if (inAnyList) {
+      editor.chain().focus().liftListItem(activeItemType).run();
+    } else {
+      adjustParagraphIndent(-1);
+    }
+  };
 
   const applyBulletStyle = (style: BulletListStyle) => {
     if (isBulletActive) {
@@ -209,7 +301,7 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
 
       <Separator orientation="vertical" className="mx-1 h-5" />
 
-      {/* Bullet List Split Button (Toggle + Style Picker) */}
+      {/* Bullet List Split Button + Visual Box Picker */}
       <div className="inline-flex items-center">
         <ToolButton
           label="Bullet list (Ctrl+Shift+8)"
@@ -235,30 +327,26 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
               <ChevronDown className="h-3 w-3" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48">
-            <DropdownMenuLabel className="text-[11px]">Bullet style</DropdownMenuLabel>
-            {BULLET_STYLE_OPTIONS.map((opt) => (
-              <DropdownMenuItem
-                key={opt.value}
-                onSelect={() => applyBulletStyle(opt.value)}
-                className="flex items-center justify-between gap-2 text-xs"
-              >
-                <span className="flex items-center gap-2">
-                  <span className="w-10 font-mono text-[11px] text-muted-foreground">
-                    {opt.sample}
-                  </span>
-                  <span>{opt.label}</span>
-                </span>
-                {isBulletActive && activeBulletStyle === opt.value && (
-                  <Check className="h-3.5 w-3.5 text-sage" />
-                )}
-              </DropdownMenuItem>
-            ))}
+          <DropdownMenuContent align="start" className="w-[276px] p-2.5">
+            <DropdownMenuLabel className="px-0.5 pb-2 pt-0 text-[11px]">
+              Bullet style
+            </DropdownMenuLabel>
+            <div className="grid grid-cols-3 gap-2">
+              {BULLET_STYLE_OPTIONS.map((opt) => (
+                <ListStylePreviewBox
+                  key={opt.value}
+                  markers={opt.markers}
+                  label={opt.label}
+                  active={isBulletActive && activeBulletStyle === opt.value}
+                  onSelect={() => applyBulletStyle(opt.value)}
+                />
+              ))}
+            </div>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      {/* Numbered List Split Button (Toggle + Style Picker) */}
+      {/* Numbered List Split Button + Visual Box Picker */}
       <div className="inline-flex items-center">
         <ToolButton
           label="Numbered list (Ctrl+Shift+7)"
@@ -284,25 +372,21 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
               <ChevronDown className="h-3 w-3" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-52">
-            <DropdownMenuLabel className="text-[11px]">Numbering style</DropdownMenuLabel>
-            {ORDERED_STYLE_OPTIONS.map((opt) => (
-              <DropdownMenuItem
-                key={opt.value}
-                onSelect={() => applyOrderedStyle(opt.value)}
-                className="flex items-center justify-between gap-2 text-xs"
-              >
-                <span className="flex items-center gap-2">
-                  <span className="w-11 font-mono text-[11px] text-muted-foreground">
-                    {opt.sample}
-                  </span>
-                  <span>{opt.label}</span>
-                </span>
-                {isOrderedActive && activeOrderedStyle === opt.value && (
-                  <Check className="h-3.5 w-3.5 text-sage" />
-                )}
-              </DropdownMenuItem>
-            ))}
+          <DropdownMenuContent align="start" className="w-[288px] p-2.5">
+            <DropdownMenuLabel className="px-0.5 pb-2 pt-0 text-[11px]">
+              Numbering style
+            </DropdownMenuLabel>
+            <div className="grid grid-cols-3 gap-2">
+              {ORDERED_STYLE_OPTIONS.map((opt) => (
+                <ListStylePreviewBox
+                  key={opt.value}
+                  markers={opt.markers}
+                  label={opt.label}
+                  active={isOrderedActive && activeOrderedStyle === opt.value}
+                  onSelect={() => applyOrderedStyle(opt.value)}
+                />
+              ))}
+            </div>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -319,18 +403,18 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
 
       <Separator orientation="vertical" className="mx-1 h-5" />
 
-      {/* Nest / Outdent List Items */}
+      {/* Indent / Outdent (Works on BOTH lists AND paragraphs/sub-paragraphs!) */}
       <ToolButton
         label="Decrease indent (Shift+Tab)"
         disabled={!canOutdent}
-        onClick={() => editor.chain().focus().liftListItem(activeItemType).run()}
+        onClick={handleOutdent}
       >
         <IndentDecrease className="h-4 w-4" />
       </ToolButton>
       <ToolButton
         label="Increase indent (Tab)"
         disabled={!canIndent}
-        onClick={() => editor.chain().focus().sinkListItem(activeItemType).run()}
+        onClick={handleIndent}
       >
         <IndentIncrease className="h-4 w-4" />
       </ToolButton>
