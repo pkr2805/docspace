@@ -35,6 +35,7 @@ ALLOWED_ORDERED_STYLES = {
     "lower-roman",
     "upper-roman",
 }
+ALLOWED_TEXT_ALIGNS = {"left", "center", "right", "justify"}
 
 
 def empty_document_json() -> dict[str, Any]:
@@ -88,11 +89,20 @@ def _sanitize_node(node: Any, depth: int = 0) -> dict[str, Any] | None:
         indent = raw_attrs.get("indent", 0)
         if isinstance(indent, int) and 0 < indent <= 6:
             attrs["indent"] = indent
+        text_align = raw_attrs.get("textAlign")
+        if isinstance(text_align, str) and text_align in ALLOWED_TEXT_ALIGNS:
+            attrs["textAlign"] = text_align
         result["attrs"] = attrs
     elif ntype == "paragraph":
+        p_attrs: dict[str, Any] = {}
         indent = raw_attrs.get("indent", 0)
         if isinstance(indent, int) and 0 < indent <= 6:
-            result["attrs"] = {"indent": indent}
+            p_attrs["indent"] = indent
+        text_align = raw_attrs.get("textAlign")
+        if isinstance(text_align, str) and text_align in ALLOWED_TEXT_ALIGNS:
+            p_attrs["textAlign"] = text_align
+        if p_attrs:
+            result["attrs"] = p_attrs
     elif ntype == "bulletList":
         list_style = raw_attrs.get("listStyle")
         if isinstance(list_style, str) and list_style in ALLOWED_BULLET_STYLES:

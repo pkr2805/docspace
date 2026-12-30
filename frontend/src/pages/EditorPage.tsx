@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import Placeholder from "@tiptap/extension-placeholder";
 import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
+import TextAlign from "@tiptap/extension-text-align";
 import Underline from "@tiptap/extension-underline";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -85,6 +86,9 @@ export function EditorPage() {
       TaskList,
       TaskItem.configure({
         nested: true,
+      }),
+      TextAlign.configure({
+        types: ["heading", "paragraph"],
       }),
       Underline,
       Placeholder.configure({

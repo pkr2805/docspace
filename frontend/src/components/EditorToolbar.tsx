@@ -1,5 +1,9 @@
 import type { Editor } from "@tiptap/react";
 import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
   Bold,
   ChevronDown,
   IndentDecrease,
@@ -297,6 +301,46 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
         onClick={() => editor.chain().focus().toggleUnderline().run()}
       >
         <Underline className="h-4 w-4" />
+      </ToolButton>
+
+      <Separator orientation="vertical" className="mx-1 h-5" />
+
+      {/* Text Alignment (Left / Center / Right / Justify) */}
+      <ToolButton
+        label="Align left (Ctrl+Shift+L)"
+        active={
+          !editor.isActive({ textAlign: "center" }) &&
+          !editor.isActive({ textAlign: "right" }) &&
+          !editor.isActive({ textAlign: "justify" })
+        }
+        disabled={disabled}
+        onClick={() => editor.chain().focus().setTextAlign("left").run()}
+      >
+        <AlignLeft className="h-4 w-4" />
+      </ToolButton>
+      <ToolButton
+        label="Align center (Ctrl+Shift+E)"
+        active={editor.isActive({ textAlign: "center" })}
+        disabled={disabled}
+        onClick={() => editor.chain().focus().setTextAlign("center").run()}
+      >
+        <AlignCenter className="h-4 w-4" />
+      </ToolButton>
+      <ToolButton
+        label="Align right (Ctrl+Shift+R)"
+        active={editor.isActive({ textAlign: "right" })}
+        disabled={disabled}
+        onClick={() => editor.chain().focus().setTextAlign("right").run()}
+      >
+        <AlignRight className="h-4 w-4" />
+      </ToolButton>
+      <ToolButton
+        label="Justify (Ctrl+Shift+J)"
+        active={editor.isActive({ textAlign: "justify" })}
+        disabled={disabled}
+        onClick={() => editor.chain().focus().setTextAlign("justify").run()}
+      >
+        <AlignJustify className="h-4 w-4" />
       </ToolButton>
 
       <Separator orientation="vertical" className="mx-1 h-5" />
