@@ -1,7 +1,8 @@
 # Submission Inventory — Ajaia Docs
 
 ## Links
-- **Live Product URL:** _Paste your deployed Vercel URL here_
+- **Live Product URL:** https://docspace-bice.vercel.app
+- **GitHub Repository:** https://github.com/pkr2805/docspace
 - **Walkthrough Video URL:** See `WALKTHROUGH_URL.txt`
 - **Google Drive Folder:** _Paste folder link if referencing externally_
 

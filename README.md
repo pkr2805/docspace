@@ -3,8 +3,9 @@
 A lightweight, calm, collaborative document editor built for internal teams using **React + `shadcn/ui` + Tailwind CSS + Tiptap** on the frontend and **FastAPI + SQLAlchemy** on the backend.
 
 ## Live Demo
-- **Production URL:** _Add your deployed Vercel URL here after running deployment_
-- **API OpenAPI Docs:** `<your-url>/api/docs` (or `http://localhost:8000/docs` locally)
+- **Production URL:** https://docspace-bice.vercel.app
+- **API Health Check:** https://docspace-bice.vercel.app/api/health
+- **API OpenAPI Docs:** https://docspace-bice.vercel.app/api/docs (or `http://localhost:8000/docs` locally)
 
 ## Key Features
 - **Document Creation & Editing:** Create, rename, edit, autosave (debounced + `Ctrl/Cmd+S`), reopen, and delete (owner only) documents.
