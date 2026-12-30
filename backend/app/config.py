@@ -20,9 +20,21 @@ def _normalize_database_url(raw_url: str) -> str:
     return url
 
 
+def _default_sqlite_url() -> str:
+    # Vercel serverless filesystems are read-only outside /tmp.
+    # Attach Neon Postgres (DATABASE_URL / POSTGRES_URL) for permanent persistence.
+    if os.getenv("VERCEL"):
+        return "sqlite:////tmp/ajaia.db"
+    return "sqlite:///./data/ajaia.db"
+
+
 class Settings:
     def __init__(self) -> None:
-        raw_db = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or "sqlite:///./data/ajaia.db"
+        raw_db = (
+            os.getenv("DATABASE_URL")
+            or os.getenv("POSTGRES_URL")
+            or _default_sqlite_url()
+        )
         self.database_url: str = _normalize_database_url(raw_db)
         self.session_secret: str = os.getenv(
             "SESSION_SECRET", "dev-local-secret-change-me-in-production"

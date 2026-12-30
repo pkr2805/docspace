@@ -6,19 +6,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.database import get_session_factory, init_db
 from app.errors import register_exception_handlers
 from app.routers import auth, documents
-from app.seed import seed_database
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    settings = get_settings()
-    init_db()
-    if settings.auto_seed:
-        with get_session_factory()() as session:
-            seed_database(session, only_if_empty=True)
+    from app.database import ensure_initialized
+
+    ensure_initialized()
     yield
 
 

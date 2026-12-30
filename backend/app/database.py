@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from collections.abc import Generator
 from pathlib import Path
 
@@ -18,7 +19,10 @@ def _ensure_sqlite_dir(url: str) -> None:
         return
     file_path = url[len("sqlite:///") :]
     if file_path:
-        Path(file_path).resolve().parent.mkdir(parents=True, exist_ok=True)
+        try:
+            Path(file_path).resolve().parent.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
 
 
 def create_db_engine(database_url: str) -> Engine:
@@ -42,6 +46,8 @@ def create_db_engine(database_url: str) -> Engine:
 
 _engine: Engine | None = None
 _session_factory: sessionmaker[Session] | None = None
+_init_lock = threading.Lock()
+_initialized = False
 
 
 def get_engine() -> Engine:
@@ -62,7 +68,25 @@ def get_session_factory() -> sessionmaker[Session]:
     return _session_factory
 
 
+def ensure_initialized() -> None:
+    global _initialized
+    if _initialized:
+        return
+    with _init_lock:
+        if _initialized:
+            return
+        init_db()
+        settings = get_settings()
+        if settings.auto_seed:
+            from app.seed import seed_database
+
+            with get_session_factory()() as session:
+                seed_database(session, only_if_empty=True)
+        _initialized = True
+
+
 def get_db() -> Generator[Session, None, None]:
+    ensure_initialized()
     session = get_session_factory()()
     try:
         yield session
