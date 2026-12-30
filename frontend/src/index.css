@@ -120,14 +120,32 @@
 
 .ajaia-editor .ProseMirror ul {
   list-style-type: disc;
-  padding-left: 1.5rem;
+  padding-left: 1.6rem;
   margin: 0.65rem 0;
+}
+
+.ajaia-editor .ProseMirror ul ul {
+  list-style-type: circle;
+  margin: 0.2rem 0;
+}
+
+.ajaia-editor .ProseMirror ul ul ul {
+  list-style-type: square;
 }
 
 .ajaia-editor .ProseMirror ol {
   list-style-type: decimal;
-  padding-left: 1.5rem;
+  padding-left: 1.6rem;
   margin: 0.65rem 0;
+}
+
+.ajaia-editor .ProseMirror ol ol {
+  list-style-type: lower-alpha;
+  margin: 0.2rem 0;
+}
+
+.ajaia-editor .ProseMirror ol ol ol {
+  list-style-type: lower-roman;
 }
 
 .ajaia-editor .ProseMirror li {
@@ -136,6 +154,71 @@
 
 .ajaia-editor .ProseMirror li p {
   margin: 0.15rem 0;
+}
+
+/* Interactive Checklist / Task List (Natural Green checkboxes) */
+.ajaia-editor .ProseMirror ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.25rem;
+  margin: 0.65rem 0;
+}
+
+.ajaia-editor .ProseMirror ul[data-type="taskList"] ul[data-type="taskList"] {
+  padding-left: 1.6rem;
+  margin: 0.2rem 0;
+}
+
+.ajaia-editor .ProseMirror ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.3rem 0;
+}
+
+.ajaia-editor .ProseMirror ul[data-type="taskList"] li > label {
+  flex: 0 0 auto;
+  margin-top: 0.32rem;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ajaia-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1rem;
+  height: 1rem;
+  border: 1.5px solid #91A497;
+  border-radius: 0.28rem;
+  background-color: #FFFFFF;
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ajaia-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:checked {
+  background-color: #1B3B2B;
+  border-color: #1B3B2B;
+}
+
+.ajaia-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:checked::before {
+  content: "";
+  width: 0.52rem;
+  height: 0.32rem;
+  border-left: 2px solid #F6F7F4;
+  border-bottom: 2px solid #F6F7F4;
+  transform: rotate(-45deg) translate(0.5px, -1px);
+}
+
+.ajaia-editor .ProseMirror ul[data-type="taskList"] li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ajaia-editor .ProseMirror ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: #6B7F73;
+  text-decoration: line-through;
 }
 
 .ajaia-editor .ProseMirror blockquote {

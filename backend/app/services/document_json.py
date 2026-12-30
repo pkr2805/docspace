@@ -12,6 +12,8 @@ ALLOWED_NODE_TYPES = {
     "bulletList",
     "orderedList",
     "listItem",
+    "taskList",
+    "taskItem",
     "hardBreak",
     "horizontalRule",
     "blockquote",
@@ -23,6 +25,15 @@ ALLOWED_MARK_TYPES = {
     "underline",
     "strike",
     "code",
+}
+
+ALLOWED_BULLET_STYLES = {"disc", "circle", "square"}
+ALLOWED_ORDERED_STYLES = {
+    "decimal",
+    "lower-alpha",
+    "upper-alpha",
+    "lower-roman",
+    "upper-roman",
 }
 
 
@@ -66,17 +77,30 @@ def _sanitize_node(node: Any, depth: int = 0) -> dict[str, Any] | None:
         return {"type": ntype}
 
     result = {"type": ntype}
+    raw_attrs = node.get("attrs") if isinstance(node.get("attrs"), dict) else {}
+
     if ntype == "heading":
-        attrs = node.get("attrs") if isinstance(node.get("attrs"), dict) else {}
-        level = attrs.get("level", 1)
+        level = raw_attrs.get("level", 1)
         if not isinstance(level, int) or level < 1 or level > 3:
             level = 1
         result["attrs"] = {"level": level}
+    elif ntype == "bulletList":
+        list_style = raw_attrs.get("listStyle")
+        if isinstance(list_style, str) and list_style in ALLOWED_BULLET_STYLES:
+            result["attrs"] = {"listStyle": list_style}
     elif ntype == "orderedList":
-        attrs = node.get("attrs") if isinstance(node.get("attrs"), dict) else {}
-        start = attrs.get("start", 1)
+        attrs: dict[str, Any] = {}
+        start = raw_attrs.get("start", 1)
         if isinstance(start, int) and start >= 1:
-            result["attrs"] = {"start": start}
+            attrs["start"] = start
+        list_style = raw_attrs.get("listStyle")
+        if isinstance(list_style, str) and list_style in ALLOWED_ORDERED_STYLES:
+            attrs["listStyle"] = list_style
+        if attrs:
+            result["attrs"] = attrs
+    elif ntype == "taskItem":
+        checked = bool(raw_attrs.get("checked", False))
+        result["attrs"] = {"checked": checked}
 
     raw_content = node.get("content")
     if isinstance(raw_content, list):
@@ -123,7 +147,7 @@ def extract_plain_text(node: dict[str, Any]) -> str:
         for child in cur.get("content", []) or []:
             if isinstance(child, dict):
                 walk(child)
-        if ntype in ("paragraph", "heading", "listItem", "blockquote"):
+        if ntype in ("paragraph", "heading", "listItem", "taskItem", "blockquote"):
             chunks.append("\n")
 
     walk(node)

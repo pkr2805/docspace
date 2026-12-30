@@ -1,14 +1,26 @@
 import type { Editor } from "@tiptap/react";
 import {
   Bold,
+  Check,
+  ChevronDown,
+  IndentDecrease,
+  IndentIncrease,
   Italic,
   List,
+  ListChecks,
   ListOrdered,
   Redo2,
   Underline,
   Undo2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -22,6 +34,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  BULLET_STYLE_OPTIONS,
+  ORDERED_STYLE_OPTIONS,
+  type BulletListStyle,
+  type OrderedListStyle,
+} from "@/lib/list-extensions";
 import { cn } from "@/lib/utils";
 
 interface EditorToolbarProps {
@@ -89,6 +107,42 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
     }
   };
 
+  const isBulletActive = editor.isActive("bulletList");
+  const isOrderedActive = editor.isActive("orderedList");
+  const isTaskActive = editor.isActive("taskList");
+  const activeBulletStyle = (editor.getAttributes("bulletList").listStyle as BulletListStyle | null) ?? "disc";
+  const activeOrderedStyle = (editor.getAttributes("orderedList").listStyle as OrderedListStyle | null) ?? "decimal";
+
+  const activeItemType = isTaskActive ? "taskItem" : "listItem";
+  const canIndent = !disabled && editor.can().sinkListItem(activeItemType);
+  const canOutdent = !disabled && editor.can().liftListItem(activeItemType);
+
+  const applyBulletStyle = (style: BulletListStyle) => {
+    if (isBulletActive) {
+      editor.chain().focus().updateAttributes("bulletList", { listStyle: style }).run();
+    } else {
+      editor
+        .chain()
+        .focus()
+        .toggleBulletList()
+        .updateAttributes("bulletList", { listStyle: style })
+        .run();
+    }
+  };
+
+  const applyOrderedStyle = (style: OrderedListStyle) => {
+    if (isOrderedActive) {
+      editor.chain().focus().updateAttributes("orderedList", { listStyle: style }).run();
+    } else {
+      editor
+        .chain()
+        .focus()
+        .toggleOrderedList()
+        .updateAttributes("orderedList", { listStyle: style })
+        .run();
+    }
+  };
+
   return (
     <div
       className={cn(
@@ -115,7 +169,7 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
       <Separator orientation="vertical" className="mx-1 h-5" />
 
       <Select value={currentHeading} onValueChange={handleHeadingChange} disabled={disabled}>
-        <SelectTrigger className="h-8 w-[126px] border-transparent bg-transparent hover:bg-secondary text-xs font-medium shadow-none focus:ring-1">
+        <SelectTrigger className="h-8 w-[124px] border-transparent bg-transparent hover:bg-secondary text-xs font-medium shadow-none focus:ring-1">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -155,21 +209,130 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
 
       <Separator orientation="vertical" className="mx-1 h-5" />
 
+      {/* Bullet List Split Button (Toggle + Style Picker) */}
+      <div className="inline-flex items-center">
+        <ToolButton
+          label="Bullet list (Ctrl+Shift+8)"
+          active={isBulletActive}
+          disabled={disabled}
+          onClick={() => editor.chain().focus().toggleBulletList().run()}
+        >
+          <List className="h-4 w-4" />
+        </ToolButton>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={disabled}
+              aria-label="Bullet list style"
+              className={cn(
+                "h-8 w-4 rounded-sm text-muted-foreground hover:text-foreground",
+                isBulletActive && "bg-sage-soft/70 text-sage-deep"
+              )}
+            >
+              <ChevronDown className="h-3 w-3" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuLabel className="text-[11px]">Bullet style</DropdownMenuLabel>
+            {BULLET_STYLE_OPTIONS.map((opt) => (
+              <DropdownMenuItem
+                key={opt.value}
+                onSelect={() => applyBulletStyle(opt.value)}
+                className="flex items-center justify-between gap-2 text-xs"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="w-10 font-mono text-[11px] text-muted-foreground">
+                    {opt.sample}
+                  </span>
+                  <span>{opt.label}</span>
+                </span>
+                {isBulletActive && activeBulletStyle === opt.value && (
+                  <Check className="h-3.5 w-3.5 text-sage" />
+                )}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {/* Numbered List Split Button (Toggle + Style Picker) */}
+      <div className="inline-flex items-center">
+        <ToolButton
+          label="Numbered list (Ctrl+Shift+7)"
+          active={isOrderedActive}
+          disabled={disabled}
+          onClick={() => editor.chain().focus().toggleOrderedList().run()}
+        >
+          <ListOrdered className="h-4 w-4" />
+        </ToolButton>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={disabled}
+              aria-label="Numbered list style"
+              className={cn(
+                "h-8 w-4 rounded-sm text-muted-foreground hover:text-foreground",
+                isOrderedActive && "bg-sage-soft/70 text-sage-deep"
+              )}
+            >
+              <ChevronDown className="h-3 w-3" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-52">
+            <DropdownMenuLabel className="text-[11px]">Numbering style</DropdownMenuLabel>
+            {ORDERED_STYLE_OPTIONS.map((opt) => (
+              <DropdownMenuItem
+                key={opt.value}
+                onSelect={() => applyOrderedStyle(opt.value)}
+                className="flex items-center justify-between gap-2 text-xs"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="w-11 font-mono text-[11px] text-muted-foreground">
+                    {opt.sample}
+                  </span>
+                  <span>{opt.label}</span>
+                </span>
+                {isOrderedActive && activeOrderedStyle === opt.value && (
+                  <Check className="h-3.5 w-3.5 text-sage" />
+                )}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {/* Checklist / Task List */}
       <ToolButton
-        label="Bullet list"
-        active={editor.isActive("bulletList")}
+        label="Checklist"
+        active={isTaskActive}
         disabled={disabled}
-        onClick={() => editor.chain().focus().toggleBulletList().run()}
+        onClick={() => editor.chain().focus().toggleTaskList().run()}
       >
-        <List className="h-4 w-4" />
+        <ListChecks className="h-4 w-4" />
+      </ToolButton>
+
+      <Separator orientation="vertical" className="mx-1 h-5" />
+
+      {/* Nest / Outdent List Items */}
+      <ToolButton
+        label="Decrease indent (Shift+Tab)"
+        disabled={!canOutdent}
+        onClick={() => editor.chain().focus().liftListItem(activeItemType).run()}
+      >
+        <IndentDecrease className="h-4 w-4" />
       </ToolButton>
       <ToolButton
-        label="Numbered list"
-        active={editor.isActive("orderedList")}
-        disabled={disabled}
-        onClick={() => editor.chain().focus().toggleOrderedList().run()}
+        label="Increase indent (Tab)"
+        disabled={!canIndent}
+        onClick={() => editor.chain().focus().sinkListItem(activeItemType).run()}
       >
-        <ListOrdered className="h-4 w-4" />
+        <IndentIncrease className="h-4 w-4" />
       </ToolButton>
     </div>
   );

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Placeholder from "@tiptap/extension-placeholder";
+import TaskItem from "@tiptap/extension-task-item";
+import TaskList from "@tiptap/extension-task-list";
 import Underline from "@tiptap/extension-underline";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { StyledBulletList, StyledOrderedList } from "@/lib/list-extensions";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -73,6 +76,14 @@ export function EditorPage() {
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
+        bulletList: false,
+        orderedList: false,
+      }),
+      StyledBulletList,
+      StyledOrderedList,
+      TaskList,
+      TaskItem.configure({
+        nested: true,
       }),
       Underline,
       Placeholder.configure({

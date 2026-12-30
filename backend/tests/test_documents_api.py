@@ -276,3 +276,50 @@ def test_empty_title_rejected(client: TestClient) -> None:
     res = client.post("/api/documents", json={"title": "   "})
     assert res.status_code == 422
     assert res.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_rich_list_styles_and_task_lists_persist(client: TestClient) -> None:
+    _login(client, "user-maya")
+    content = {
+        "type": "doc",
+        "content": [
+            {
+                "type": "bulletList",
+                "attrs": {"listStyle": "square"},
+                "content": [
+                    {
+                        "type": "listItem",
+                        "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Square item"}]}],
+                    }
+                ],
+            },
+            {
+                "type": "orderedList",
+                "attrs": {"start": 1, "listStyle": "upper-roman"},
+                "content": [
+                    {
+                        "type": "listItem",
+                        "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Roman item"}]}],
+                    }
+                ],
+            },
+            {
+                "type": "taskList",
+                "content": [
+                    {
+                        "type": "taskItem",
+                        "attrs": {"checked": True},
+                        "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Done task"}]}],
+                    }
+                ],
+            },
+        ],
+    }
+    res = client.post("/api/documents", json={"title": "Rich Lists", "content_json": content})
+    assert res.status_code == 201
+    saved = res.json()["content_json"]["content"]
+    assert saved[0]["attrs"]["listStyle"] == "square"
+    assert saved[1]["attrs"]["listStyle"] == "upper-roman"
+    assert saved[2]["type"] == "taskList"
+    assert saved[2]["content"][0]["attrs"]["checked"] is True
+
